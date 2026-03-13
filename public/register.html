@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng ký User</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; }
+    .register-container {
+      width: 370px; margin: 60px auto; background: #fff; border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 32px 24px;
+    }
+    .register-container h2 { text-align: center; margin-bottom: 24px; }
+    .form-group { margin-bottom: 18px; }
+    label { display: block; margin-bottom: 6px; }
+    input[type="text"], input[type="password"], input[type="email"] {
+      width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;
+    }
+    .avatar-preview {
+      display: flex; justify-content: center; margin-bottom: 18px;
+    }
+    .avatar-preview img {
+      width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid #eee;
+    }
+    button {
+      width: 100%; padding: 10px; background: #43a047; color: #fff; border: none; border-radius: 4px;
+      font-size: 16px; cursor: pointer;
+    }
+    button:hover { background: #388e3c; }
+    .error { color: #d32f2f; text-align: center; margin-bottom: 10px; }
+    .success { color: #388e3c; text-align: center; margin-bottom: 10px; }
+    .link-login { display: block; text-align: center; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="register-container">
+    <h2>Đăng ký User</h2>
+    <div class="avatar-preview">
+      <img id="avatarImg" src="https://i.sstatic.net/l60Hf.png" alt="Avatar">
+    </div>
+    <form id="registerForm">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+      </div>
+      <div class="form-group">
+        <label for="avatarUrl">Avatar URL (tùy chọn)</label>
+        <input type="text" id="avatarUrl" name="avatarUrl" placeholder="https://...">
+      </div>
+      <button type="submit">Đăng ký</button>
+      <div class="error" id="errorMsg"></div>
+      <div class="success" id="successMsg"></div>
+    </form>
+    <a href="login.html" class="link-login">Đã có tài khoản? Đăng nhập</a>
+  </div>
+  <script>
+    // Hiển thị avatar preview khi nhập link
+    document.getElementById('avatarUrl').addEventListener('input', function() {
+      const url = this.value.trim();
+      document.getElementById('avatarImg').src = url || 'https://i.sstatic.net/l60Hf.png';
+    });
+    // Xử lý đăng ký
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      document.getElementById('errorMsg').textContent = '';
+      document.getElementById('successMsg').textContent = '';
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const avatarUrl = document.getElementById('avatarUrl').value.trim() || undefined;
+      try {
+        const res = await fetch('/api/v1/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password, avatarUrl })
+        });
+        if (res.ok) {
+          // Lấy lại user vừa đăng ký để tự động đăng nhập
+          const userRes = await fetch(`/api/v1/users?username=${encodeURIComponent(username)}`);
+          if (userRes.ok) {
+            const users = await userRes.json();
+            if (users.length > 0) {
+              localStorage.setItem('currentUser', JSON.stringify(users[0]));
+              window.location.href = 'index.html';
+              return;
+            }
+          }
+          document.getElementById('successMsg').textContent = 'Đăng ký thành công!';
+        } else {
+          const data = await res.json();
+          document.getElementById('errorMsg').textContent = data.error || 'Đăng ký thất bại!';
+        }
+      } catch {
+        document.getElementById('errorMsg').textContent = 'Lỗi kết nối server!';
+      }
+    });
+  </script>
+</body>
+</html>

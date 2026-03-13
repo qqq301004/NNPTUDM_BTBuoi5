@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập User</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; }
+    .login-container {
+      width: 350px; margin: 60px auto; background: #fff; border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 32px 24px;
+    }
+    .login-container h2 { text-align: center; margin-bottom: 24px; }
+    .form-group { margin-bottom: 18px; }
+    label { display: block; margin-bottom: 6px; }
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;
+    }
+    .avatar-preview {
+      display: flex; justify-content: center; margin-bottom: 18px;
+    }
+    .avatar-preview img {
+      width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid #eee;
+    }
+    button {
+      width: 100%; padding: 10px; background: #1976d2; color: #fff; border: none; border-radius: 4px;
+      font-size: 16px; cursor: pointer;
+    }
+    button:hover { background: #1565c0; }
+    .error { color: #d32f2f; text-align: center; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h2>Đăng nhập User</h2>
+    <div class="avatar-preview">
+      <img id="avatarImg" src="https://i.sstatic.net/l60Hf.png" alt="Avatar">
+    </div>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+      </div>
+      <button type="submit">Đăng nhập</button>
+      <div class="error" id="errorMsg"></div>
+    </form>
+    <a href="register.html" style="display:block;text-align:center;margin-top:12px;">Chưa có tài khoản? Đăng ký</a>
+  </div>
+  <script>
+    // Hiển thị avatar khi nhập username (demo: lấy từ API nếu có)
+    document.getElementById('username').addEventListener('blur', async function() {
+      const username = this.value.trim();
+      if (!username) return;
+      try {
+        const res = await fetch(`/api/v1/users?username=${encodeURIComponent(username)}`);
+        if (res.ok) {
+          const users = await res.json();
+          if (users.length > 0 && users[0].avatarUrl) {
+            document.getElementById('avatarImg').src = users[0].avatarUrl;
+          } else {
+            document.getElementById('avatarImg').src = 'https://i.sstatic.net/l60Hf.png';
+          }
+        }
+      } catch {
+        document.getElementById('avatarImg').src = 'https://i.sstatic.net/l60Hf.png';
+      }
+    });
+    // Xử lý đăng nhập (demo, cần backend xác thực thực tế)
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      try {
+        const res = await fetch('/api/v1/users?username=' + encodeURIComponent(username));
+        if (res.ok) {
+          const users = await res.json();
+          if (users.length > 0 && users[0].password === password) {
+            // Lưu user vào localStorage (bao gồm avatarUrl từ DB)
+            localStorage.setItem('currentUser', JSON.stringify(users[0]));
+            alert('Đăng nhập thành công!');
+            window.location.href = 'index.html';
+          } else {
+            document.getElementById('errorMsg').textContent = 'Sai tài khoản hoặc mật khẩu!';
+          }
+        } else {
+          document.getElementById('errorMsg').textContent = 'Không tìm thấy user!';
+        }
+      } catch {
+        document.getElementById('errorMsg').textContent = 'Lỗi kết nối server!';
+      }
+    });
+  </script>
+</body>
+</html>
